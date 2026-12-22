@@ -5,3 +5,4 @@
 *.trace
 *.log
 /construction.json
+/searched.json

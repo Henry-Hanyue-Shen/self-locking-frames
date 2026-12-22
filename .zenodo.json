@@ -1,12 +1,23 @@
 {
   "title": "self-locking-frames, code and data for Designing Self-Locking Orthogonal Panel Frames with the Fewest Keys",
   "upload_type": "software",
-  "description": "Lean 4 proofs, exact rational Rust geometry, an independent verifier and saved design records for Designing Self-Locking Orthogonal Panel Frames with the Fewest Keys by Henry H. Shen and Yi'ou Yu, submitted to Computer-Aided Design. The simultaneous construction reproduces eight records. Solid finishing reproduces seven records from saved joint assignments; catalogue search and Pinwheel exterior-port generation are not ported. All sixteen saved designs pass independent verification.",
+  "description": "Lean 4 proofs, exact rational Rust geometry, an independent verifier and saved design records for Designing Self-Locking Orthogonal Panel Frames with the Fewest Keys by Henry H. Shen and Yi'ou Yu, submitted to Computer-Aided Design. The simultaneous construction reproduces eight records. Solid finishing reproduces all eight records from saved joint assignments. Deterministic catalogue search produces eight accepted designs within fixed node budgets. All sixteen saved designs pass independent verification.",
   "creators": [
-    {"name": "Henry H. Shen"},
-    {"name": "Yi'ou Yu"}
+    {
+      "name": "Henry H. Shen"
+    },
+    {
+      "name": "Yi'ou Yu"
+    }
   ],
   "license": "MIT",
   "access_right": "open",
-  "keywords": ["self-locking assemblies", "orthogonal panel frames", "biconnected blocks", "Lean 4", "Rust", "exact rational geometry"]
+  "keywords": [
+    "self-locking assemblies",
+    "orthogonal panel frames",
+    "biconnected blocks",
+    "Lean 4",
+    "Rust",
+    "exact rational geometry"
+  ]
 }

@@ -29,3 +29,9 @@ The report fields `checks`, `pair_freedoms`, `key_rays`, `graph_edges`, `blocks`
 ## Retention
 
 A retention report gives required, covered and uncovered areas, a coverage fraction, and an uncovered point when present. Contact segments define open rectangles expanded by the full thickness in the infinity norm. Their boundary points remain required input material. `require_containment` states whether this extra requirement is active; an inactive check is JSON null.
+
+## Search results
+
+A successful catalogue search produces a solid record with two additional fields. `assignment` contains the selected catalogue joints, key placements and extended stock panels. `search` records K, the fixed node budget, used nodes, candidate and rejection counts, and the comparison with a saved assignment when one exists. A frame without a name uses `frame` as its output name.
+
+A budget-exhausted command returns an object with `ok: false` and the search statistics, without a design. No elapsed time enters the search decisions or output. The `verify` report lists bounded-search status separately from design acceptance.
