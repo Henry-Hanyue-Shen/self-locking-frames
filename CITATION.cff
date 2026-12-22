@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "Please cite the submitted manuscript when using this software or its design records."
+type: software
+title: "self-locking-frames, code and data for Designing Self-Locking Orthogonal Panel Frames with the Fewest Keys"
+version: 1.0.0
+license: MIT
+authors:
+  - family-names: Shen
+    given-names: Henry H.
+  - family-names: Yu
+    given-names: Yi'ou
+preferred-citation:
+  type: article
+  title: "Designing Self-Locking Orthogonal Panel Frames with the Fewest Keys"
+  authors:
+    - family-names: Shen
+      given-names: Henry H.
+    - family-names: Yu
+      given-names: Yi'ou
+  journal: "Computer-Aided Design"
+  notes: "Submitted. Authors are Henry H. Shen and Yi'ou Yu."
