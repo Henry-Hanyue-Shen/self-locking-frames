@@ -1,23 +1,12 @@
 {
   "title": "self-locking-frames, code and data for Designing Self-Locking Orthogonal Panel Frames with the Fewest Keys",
   "upload_type": "software",
-  "description": "Lean 4 proofs, exact rational Rust geometry, an independent verifier and saved design records for Designing Self-Locking Orthogonal Panel Frames with the Fewest Keys by Henry H. Shen and Yi'ou Yu, submitted to Computer-Aided Design. The simultaneous construction reproduces eight records. Solid finishing reproduces all eight records from saved joint assignments. Deterministic catalogue search produces eight accepted designs within fixed node budgets. All sixteen saved designs pass independent verification.",
+  "description": "<p>self-locking-frames contains the Lean 4 proofs, an exact rational Rust implementation, an independent verifier and the saved design records of the paper <em>Designing Self-Locking Orthogonal Panel Frames with the Fewest Keys</em> by Henry H. Shen and Yi'ou Yu, submitted to Computer-Aided Design. The Main Theorem states that the minimum number of keys of a frame equals the number of biconnected blocks of its panel contact graph. The simultaneous construction reproduces its eight saved records. The solid-panel implementation reproduces its eight saved records, and its deterministic catalogue search finds a verified design for each frame. All sixteen saved designs pass the independent verifier.</p>",
   "creators": [
-    {
-      "name": "Henry H. Shen"
-    },
-    {
-      "name": "Yi'ou Yu"
-    }
+    {"name": "Shen, Henry H.", "affiliation": "Stevens Institute of Technology"},
+    {"name": "Yu, Yi'ou", "affiliation": "University College London"}
   ],
   "license": "MIT",
   "access_right": "open",
-  "keywords": [
-    "self-locking assemblies",
-    "orthogonal panel frames",
-    "biconnected blocks",
-    "Lean 4",
-    "Rust",
-    "exact rational geometry"
-  ]
+  "keywords": ["self-locking assemblies", "interlocking assembly", "orthogonal panel frames", "biconnected blocks", "laser cutting", "Lean 4", "Rust", "exact rational geometry"]
 }
