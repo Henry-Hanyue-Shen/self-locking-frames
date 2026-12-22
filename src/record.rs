@@ -39,6 +39,9 @@ pub fn adapt(record: &Value) -> Result<Value, String> {
     if record.get("solids").is_none() {
         return Ok(record.clone());
     }
+    if !record["integer_scale"].is_number() {
+        return Err("invalid integer scale".into());
+    }
     let scale = parse(&record["integer_scale"])?;
     if !scale.is_integer() || scale <= q(0) {
         return Err("invalid integer scale".into());
@@ -76,6 +79,13 @@ pub fn adapt(record: &Value) -> Result<Value, String> {
         let profile = &record["profiles"][name];
         let mut rational = Vec::new();
         for b in arr(boxes)? {
+            for iv in arr(b)? {
+                for coordinate in arr(iv)? {
+                    if !coordinate.is_number() || !parse(coordinate)?.is_integer() {
+                        return Err("solid coordinates must be JSON integers".into());
+                    }
+                }
+            }
             let b = box3(b, false)?;
             rational.push(box_json(&std::array::from_fn(|i| {
                 [&b[i][0] / &scale, &b[i][1] / &scale]
