@@ -10,6 +10,12 @@ authors:
     given-names: Henry H.
   - family-names: Yu
     given-names: Yi'ou
+date-released: 2026-12-22
+doi: 10.5281/zenodo.25544180
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25544179
+    description: "Concept DOI for all versions"
 preferred-citation:
   type: article
   title: "Designing Self-Locking Orthogonal Panel Frames with the Fewest Keys"

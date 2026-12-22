@@ -1,6 +1,6 @@
 # Self-locking frames
 
-Self-locking frames provides Lean proofs, exact Rust geometry and saved design records for *Designing Self-Locking Orthogonal Panel Frames with the Fewest Keys* by Henry H. Shen and Yi'ou Yu, submitted to *Computer-Aided Design*. The Main Theorem states that the minimum number of keys is the number of biconnected blocks of the contact graph. Bridges count as blocks; a single panel needs no key.
+Self-locking frames provides Lean proofs, exact Rust geometry and saved design records for *Designing Self-Locking Orthogonal Panel Frames with the Fewest Keys* by Henry H. Shen and Yi'ou Yu, submitted to *Computer-Aided Design*. The Main Theorem states that the minimum number of keys is the number of biconnected blocks of the contact graph. Bridges count as blocks; a single panel needs no key. Version 1.0.0 is archived on Zenodo at [doi:10.5281/zenodo.25544180](https://doi.org/10.5281/zenodo.25544180), and [doi:10.5281/zenodo.25544179](https://doi.org/10.5281/zenodo.25544179) always resolves to the latest version.
 
 The Rust construction reproduces all eight saved outputs and the paper table. The independent verifier checks all sixteen saved designs. Solid finishing reproduces all eight designs from saved joint assignments. Deterministic catalogue search also finds an accepted design for every bundled frame within 20,000 nodes.
 
