@@ -1,0 +1,10 @@
+name = "SelfLockingFrames"
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.30.0"
+
+[[lean_lib]]
+name = "Conj1"
+globs = ["Conj1.+"]
