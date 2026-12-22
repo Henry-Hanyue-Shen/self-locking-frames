@@ -4,6 +4,7 @@ type: software
 title: "self-locking-frames, code and data for Designing Self-Locking Orthogonal Panel Frames with the Fewest Keys"
 version: 1.0.0
 license: MIT
+repository-code: "https://github.com/Henry-Hanyue-Shen/self-locking-frames"
 authors:
   - family-names: Shen
     given-names: Henry H.
@@ -18,4 +19,4 @@ preferred-citation:
     - family-names: Yu
       given-names: Yi'ou
   journal: "Computer-Aided Design"
-  notes: "Submitted. Authors are Henry H. Shen and Yi'ou Yu."
+  notes: "Submitted."
