@@ -1,5 +1,7 @@
+pub mod catalogue_geometry;
 pub mod construction;
 pub mod exact;
+pub mod exterior;
 pub mod graph;
 pub mod ordering;
 mod ports;
@@ -7,5 +9,6 @@ pub mod record;
 pub mod reproduce;
 pub mod routing;
 mod routing_support;
+pub mod search;
 pub mod solid;
 pub mod verifier;

@@ -30,19 +30,15 @@ fn eight_construction_records_and_hashes_match() {
             .iter()
             .find(|r| r["family"] == "construction" && r["frame"] == name)
             .unwrap();
-        assert_eq!(json!(reproduce::hash(&d)), row["published_sha256"]);
+        assert_eq!(json!(reproduce::hash(&d)), row["record_sha256"]);
     }
 }
 #[test]
-fn seven_solid_finishing_records_match() {
+fn eight_solid_finishing_records_match() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     for name in reproduce::FRAMES {
         let f = reproduce::load(&root.join(format!("data/frames/{name}.json"))).unwrap();
         let result = reproduce::solid_record(root, &f);
-        if name == "pinwheel_cage" {
-            assert!(result.unwrap_err().contains("not ported"));
-            continue;
-        }
         let d = result.unwrap();
         let expected = reproduce::load(&root.join(format!("reference/solid_{name}.json"))).unwrap();
         assert_eq!(d, expected, "{name}");

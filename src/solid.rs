@@ -75,7 +75,7 @@ pub fn merge_rectangles(mut rects: Vec<Rect>) -> Vec<Rect> {
     }
     rects
 }
-fn rational_solids(d: &Value) -> Result<BTreeMap<String, Vec<Box3>>, String> {
+pub(crate) fn rational_solids(d: &Value) -> Result<BTreeMap<String, Vec<Box3>>, String> {
     let scale = parse(&d["integer_scale"])?;
     let mut out = BTreeMap::new();
     for (name, bs) in d["solids"].as_object().ok_or("missing solids")? {
@@ -94,7 +94,10 @@ fn rational_solids(d: &Value) -> Result<BTreeMap<String, Vec<Box3>>, String> {
     }
     Ok(out)
 }
-fn put_solids(d: &mut Value, solids: &BTreeMap<String, Vec<Box3>>) -> Result<(), String> {
+pub(crate) fn put_solids(
+    d: &mut Value,
+    solids: &BTreeMap<String, Vec<Box3>>,
+) -> Result<(), String> {
     let epsilon = parse(&d["validations"]["local_masks"]["epsilon"])?;
     let mut merged = BTreeMap::new();
     for (name, boxes) in solids {
@@ -304,7 +307,7 @@ fn clear_foreign_contacts(d: &mut Value) -> Result<(), String> {
 fn labels(v: &Value) -> Result<Vec<String>, String> {
     arr(v)?.iter().map(label).collect()
 }
-fn refresh_steps(d: &mut Value, order: &[String]) -> Result<(), String> {
+pub(crate) fn refresh_steps(d: &mut Value, order: &[String]) -> Result<(), String> {
     let solids = rational_solids(d)?;
     let mut steps = Vec::new();
     fn step(
@@ -384,9 +387,6 @@ fn refresh_steps(d: &mut Value, order: &[String]) -> Result<(), String> {
 }
 pub fn finish(frame: &Value, source: &Value) -> Result<Value, String> {
     let name = label(&source["frame"])?;
-    if name == "pinwheel_cage" {
-        return Err("Pinwheel exterior-port generation is not ported. Its saved solid design is available for verify-design.".into());
-    }
     let native = record::adapt(source)?;
     let input = graph::panels(frame)?
         .iter()
@@ -395,8 +395,12 @@ pub fn finish(frame: &Value, source: &Value) -> Result<Value, String> {
     if input != arr(&native["frame"]["panels"])?.clone() {
         return Err("input frame differs from the saved joint assignment".into());
     }
-    let mut d = source.clone();
-    let order = labels(&source["part_order"])?;
+    let mut d = if name == "pinwheel_cage" {
+        crate::exterior::build(frame, source)?
+    } else {
+        source.clone()
+    };
+    let order = labels(&d["part_order"])?;
     forward_fill(&mut d)?;
     if name == "bowtie" || name == "twostep_sidewall" {
         retain_required(&mut d, name == "twostep_sidewall")?
@@ -450,6 +454,9 @@ pub fn finish(frame: &Value, source: &Value) -> Result<Value, String> {
     let fields = json!({"schema":"solid-panel-gallery-current-v1","ok":true,"mode":"extractable","key_count":report["key_count"],"b_G":report["block_count"],"reaches_b_G":true,"delta":js(&delta),"thickness":js(&epsilon),"thickness_ratio":js(&(&epsilon/&delta)),"source_provenance":{"file":"results/solid_inputs.jsonl","line":source["source_line"],"sha256":source["source_sha256"],"input_panels_unchanged":true,"old_envelope":source["envelope"]},"validations":{"abstract_lock":{"passed":true,"locked_except_keys":true},"local_masks":{"passed":true,"epsilon":js(&epsilon),"all_pair_masks":masks},"current_checks":report["checks"]},"repair":{"method":{"construction":"fill forward key fibres, clear foreign contacts, restore required material where needed"},"foreign_key_clearance":d["foreign_key_clearance"],"required_material_restored":name=="bowtie"||name=="twostep_sidewall","stock_extensions_trimmed":name=="twostep_sidewall"},"convention":"solid panels with full-width forward key shafts and exact current-rule checks"});
     for (k, v) in fields.as_object().unwrap() {
         result[k] = v.clone();
+    }
+    if let Some(method) = d.get("repair_method") {
+        result["repair"]["method"] = method.clone();
     }
     refresh_steps(&mut result, &order)?;
     Ok(result)

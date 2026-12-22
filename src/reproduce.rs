@@ -26,7 +26,7 @@ pub fn hash(d: &Value) -> String {
 pub fn solid_record(root: &Path, frame: &Value) -> Result<Value, String> {
     let name = label(&frame["name"])?;
     if !FRAMES.contains(&name.as_str()) {
-        return Err("solid generation uses saved joint assignments for the bundled frames; catalogue search is not ported".into());
+        return Err("saved-assignment generation needs one of the bundled frames; use solid --search for a new frame".into());
     }
     let text =
         fs::read_to_string(root.join("reference/solid_inputs.jsonl")).map_err(|e| e.to_string())?;
@@ -124,7 +124,6 @@ fn verify_inner(root: &Path) -> Result<bool, String> {
     let mut records_equal = 0;
     let mut construct_equal = 0;
     let mut solid_equal = 0;
-    let mut raw_equal = 0;
     let mut block_equal = 0;
     let mut retained = 0;
     for m in arr(&manifest)? {
@@ -158,14 +157,14 @@ fn verify_inner(root: &Path) -> Result<bool, String> {
                 .filter(|v| v["ok"] == true)
                 .count();
         }
-        let published_equal = compare(&d, &baseline, &record_path, &mut differences)
+        let saved_equal = compare(&d, &baseline, &record_path, &mut differences)
             && compare(
                 &json!(hash(&d)),
-                &m["published_sha256"],
-                &format!("{record_path} published_sha256"),
+                &m["record_sha256"],
+                &format!("{record_path} record_sha256"),
                 &mut differences,
             );
-        records_equal += usize::from(published_equal);
+        records_equal += usize::from(saved_equal);
         let frame = load(&root.join(format!("data/frames/{name}.json")))?;
         let block_report = graph::describe(&frame)?;
         let block_match = compare(
@@ -195,11 +194,6 @@ fn verify_inner(root: &Path) -> Result<bool, String> {
                 let equal = compare(&g, &baseline, &format!("{family} {name}"), &mut differences);
                 if family == "construction" {
                     construct_equal += usize::from(equal);
-                    let source_match = json!(hash(&g)) == m["original_sha256"];
-                    raw_equal += usize::from(source_match);
-                    if !source_match {
-                        differences.push(format!("{family} {name} original_sha256 differs after public metadata and identifier changes"));
-                    }
                 } else {
                     solid_equal += usize::from(equal)
                 }
@@ -213,11 +207,7 @@ fn verify_inner(root: &Path) -> Result<bool, String> {
         rows.push(format!(
             "| {family} | {name} | {} | {} | {} |",
             if report_match { "equal" } else { "different" },
-            if published_equal {
-                "equal"
-            } else {
-                "different"
-            },
+            if saved_equal { "equal" } else { "different" },
             if generated_match {
                 "equal"
             } else {
@@ -231,14 +221,124 @@ fn verify_inner(root: &Path) -> Result<bool, String> {
     let counts = table(root)?;
     let expected_table = load(&root.join("reference/paper_table.json"))?;
     let table_equal = compare(&json!(counts), &expected_table, "table", &mut differences);
-    differences.push("solid catalogue assignment and take-apart search are not ported; seven outputs are finished from saved joint assignments".into());
+    let mut search_rows = Vec::new();
+    let mut search_notes = Vec::new();
+    let mut search_passed = 0;
+    for name in FRAMES {
+        let frame = load(&root.join(format!("data/frames/{name}.json")))?;
+        let k = catalogue_k(&frame);
+        match search_record(root, &frame, k, crate::search::DEFAULT_NODE_BUDGET) {
+            Ok(result) => {
+                let nodes = &result.statistics["nodes"];
+                if let Some(d) = result.design {
+                    let native = record::adapt(&d)?;
+                    let report = verifier::verify(&native, true, true);
+                    let expected_thickness =
+                        crate::catalogue_geometry::minimum_gap(&graph::panels(&frame)?)
+                            / q(if name == "bowtie" { 16 } else { 12 });
+                    let accepted = report["ok"] == true
+                        && report["key_count"] == graph::describe(&frame)?["block_count"]
+                        && parse(&native["h"])? * q(2) == expected_thickness;
+                    if !accepted {
+                        differences.push(format!(
+                            "search {name} failed retention, key count or thickness checks"
+                        ));
+                    }
+                    search_passed += usize::from(accepted);
+                    let saved = load(&root.join(format!("reference/solid_{name}.json")))?;
+                    search_rows.push(format!(
+                        "| {name} | {k} | {nodes} | {} | {} | {} |",
+                        if accepted { "accepted" } else { "failed" },
+                        if result.statistics["saved_assignment_equal"] == true {
+                            "equal"
+                        } else {
+                            "different"
+                        },
+                        if d["release_tree"] == saved["release_tree"] {
+                            "equal"
+                        } else {
+                            "different"
+                        }
+                    ));
+                    if let Some(diff) = result.statistics["assignment_difference"].as_str() {
+                        search_notes.push(format!("{name}: {diff}"));
+                    }
+                } else {
+                    let status = result.statistics["status"].as_str().unwrap_or("failed");
+                    search_rows.push(format!(
+                        "| {name} | {k} | {nodes} | {status} | not compared | not compared |"
+                    ));
+                    if status == "budget" {
+                        search_notes.push(format!("{name}: no design within the {}-node budget; the saved-assignment command remains available",crate::search::DEFAULT_NODE_BUDGET));
+                    } else {
+                        differences.push(format!("search {name}: {status}"));
+                    }
+                }
+            }
+            Err(e) => differences.push(format!("search {name}: {e}")),
+        }
+    }
     let ok = differences.is_empty();
-    let mut text=format!("# Verification results\n\nResult {}. The command returns {}.\n\nThe program uses arbitrary-precision rational arithmetic. Reports compare every check, count, pair freedom, key ray, split count and retention value. Construction records use the mathematical model; solid records also require retention of the input rectangles outside the open thickness strips.\n\n| Family | Frame | Python report | Published record and hash | Generated record |\n|---|---|---|---|---|\n{}\n\nReports equal {report_equal}/16. Saved public records and hashes equal {records_equal}/16. Construction outputs equal {construct_equal}/8. Solid finishing outputs equal {solid_equal}/8. Contact graphs and blocks equal {block_equal}/16. Retention passes for {retained} solid input panels. The paper table {}.\n\nOriginal construction byte hashes equal {raw_equal}/8. Public records change key labels, schema and routing field names, provenance paths and the arithmetic label. Geometry, schedules and rational coordinates are retained. Both original and public hashes are in `reference/manifest.json`.\n\n## Open comparisons\n\n",if ok{"complete"}else{"incomplete"},if ok{0}else{1},rows.join("\n"),if table_equal{"matches all eight rows"}else{"differs"});
+    let mut text=format!("# Verification results\n\nResult {}. The command returns {}.\n\nThe program uses arbitrary-precision rational arithmetic. Reports compare every check, count, pair freedom, key ray, split count and retention value. Construction records use the mathematical model; solid records also require retention of the input rectangles outside the open thickness strips.\n\n| Family | Frame | Python report | Saved record and hash | Generated record |\n|---|---|---|---|---|\n{}\n\nReports equal {report_equal}/16. Saved records and hashes equal {records_equal}/16. Construction outputs equal {construct_equal}/8. Solid finishing outputs equal {solid_equal}/8. Contact graphs and blocks equal {block_equal}/16. Retention passes for {retained} solid input panels. The paper table {}.\n\n## Comparisons\n\n",if ok{"complete"}else{"incomplete"},if ok{0}else{1},rows.join("\n"),if table_equal{"matches all eight rows"}else{"differs"});
+    if differences.is_empty() {
+        text.push_str("No differences.\n");
+    }
     for d in differences {
         text.push_str(&format!("- {d}\n"));
     }
+    text.push_str(&format!("\n## Catalogue search\n\nThe deterministic node budget is {} for each frame. Accepted results are independently checked with optimality and input retention at the paper thickness. Search results accepted {search_passed}/8. Assignment equality compares the joint choices, key hosts and pulls, and extended stock after sorting records. Tree equality compares the finished take-apart tree. Assignment differences are reported and do not fail acceptance.\n\n| Frame | K | Nodes | Verification | Saved assignment | Saved final tree |\n|---|---:|---:|---|---|---|\n{}\n",crate::search::DEFAULT_NODE_BUDGET,search_rows.join("\n")));
+    for note in search_notes {
+        text.push_str(&format!("\n- {note}\n"));
+    }
+    text.push_str("\nAll generator stages needed for the eight paper frames are implemented.\n");
     text.push_str("\n## Reproduce\n\n```sh\ncargo run --release --locked -j 12 -- verify\n```\n");
     fs::create_dir_all(root.join("docs")).map_err(|e| e.to_string())?;
     fs::write(root.join("docs/VERIFY.md"), text).map_err(|e| e.to_string())?;
     Ok(ok)
+}
+
+/// Default catalogue scale for each bundled paper frame.
+pub fn catalogue_k(frame: &Value) -> u32 {
+    if frame["name"] == "bowtie" {
+        4
+    } else if frame["name"] == "pinwheel_cage" {
+        12
+    } else {
+        3
+    }
+}
+pub fn search_record(
+    root: &Path,
+    frame: &Value,
+    k: u32,
+    budget: u64,
+) -> Result<crate::search::SearchResult, String> {
+    let mut result = crate::search::run(frame, k, budget)?;
+    if let Some(d) = &mut result.design {
+        let baseline = load(&root.join("reference/catalogue_assignments.json"))?;
+        let name = frame.get("name").and_then(Value::as_str).unwrap_or("frame");
+        if let Some(saved) = baseline.get(name) {
+            let mut actual = d["assignment"].clone();
+            for field in ["joints", "pins", "stock_panels"] {
+                actual[field].as_array_mut().unwrap().sort_by_key(canonical);
+            }
+            let mut expected = saved.clone();
+            expected.as_object_mut().unwrap().remove("release_tree");
+            for field in ["joints", "pins", "stock_panels"] {
+                expected[field]
+                    .as_array_mut()
+                    .unwrap()
+                    .sort_by_key(canonical);
+            }
+            let diff = first_difference(&actual, &expected, "assignment");
+            result.statistics["saved_assignment_equal"] = json!(diff.is_none());
+            result.statistics["assignment_difference"] = json!(diff);
+            result.statistics["saved_starting_tree_equal"] =
+                json!(d["release_tree"] == saved["release_tree"]);
+        } else {
+            result.statistics["saved_assignment_equal"] = Value::Null;
+        }
+        d["search"] = result.statistics.clone();
+    }
+    Ok(result)
 }

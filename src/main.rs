@@ -18,7 +18,10 @@ fn read(path: &str) -> Result<Value, String> {
     };
     serde_json::from_str(&text).map_err(|e| e.to_string())
 }
-const HELP:&str="self-locking-frames\n\nconstruct <frame>\nverify-design <record> [--retain-input | --model-only]\nsolid <frame> [--root PATH]\nblocks <frame>\ntable [--root PATH]\nverify [--root PATH]\n\nJSON output uses exact rational strings. Use - to read JSON from standard input.\nThe default repository root is the current directory.\nSolid generation finishes saved joint assignments for seven bundled frames.\nCatalogue search and Pinwheel exterior-port generation are not ported.\nverify writes docs/VERIFY.md and returns nonzero for any unresolved comparison.";
+const HELP:&str="self-locking-frames\n\nconstruct <frame>\nverify-design <record> [--retain-input | --model-only]\nsolid [--search] <frame> [--k K] [--budget N] [--root PATH]\nblocks <frame>\ntable [--root PATH]\nverify [--root PATH]\n\nJSON output uses exact rational strings. Use - to read JSON from standard input.\nThe default repository root is the current directory.\nSolid generation finishes saved assignments for eight bundled frames.\n--search uses deterministic catalogue and take-apart search with a node budget.\nverify writes docs/VERIFY.md and returns nonzero for any unresolved comparison.";
+fn crate_budget() -> u64 {
+    self_locking_frames::search::DEFAULT_NODE_BUDGET
+}
 fn run() -> Result<bool, String> {
     let mut args: Vec<_> = env::args().skip(1).collect();
     if args.is_empty() || args.iter().any(|a| a == "--help" || a == "-h") {
@@ -31,6 +34,38 @@ fn run() -> Result<bool, String> {
         args.drain(i..=i + 1);
     }
     let command = args.remove(0);
+    let search_mode = if command == "solid" {
+        if let Some(i) = args.iter().position(|a| a == "--search") {
+            args.remove(i);
+            true
+        } else {
+            false
+        }
+    } else {
+        false
+    };
+    let mut search_k = None;
+    let mut node_budget = crate_budget();
+    if search_mode {
+        for flag in ["--k", "--budget"] {
+            if let Some(i) = args.iter().position(|a| a == flag) {
+                let value = args
+                    .get(i + 1)
+                    .ok_or("search option needs a positive integer")?
+                    .parse::<u64>()
+                    .map_err(|_| "search option needs a positive integer")?;
+                if value == 0 {
+                    return Err("search option needs a positive integer".into());
+                }
+                if flag == "--k" {
+                    search_k = Some(u32::try_from(value).map_err(|_| "K is too large")?)
+                } else {
+                    node_budget = value
+                }
+                args.drain(i..=i + 1);
+            }
+        }
+    }
     match command.as_str() {
         "table" | "verify" => {
             if !args.is_empty() {
@@ -71,7 +106,11 @@ fn run() -> Result<bool, String> {
             {
                 return Err("choose at most one retention option".into());
             }
-            let input = read(&path)?;
+            let input = if command == "solid" && reproduce::FRAMES.contains(&path.as_str()) {
+                reproduce::load(&root.join(format!("data/frames/{path}.json")))?
+            } else {
+                read(&path)?
+            };
             match command.as_str() {
                 "construct" => {
                     println!(
@@ -81,9 +120,20 @@ fn run() -> Result<bool, String> {
                     Ok(true)
                 }
                 "solid" => {
-                    eprintln!(
-                        "Finishing the saved joint assignment; catalogue search is not ported."
-                    );
+                    if search_mode {
+                        let result = reproduce::search_record(
+                            &root,
+                            &input,
+                            search_k.unwrap_or_else(|| reproduce::catalogue_k(&input)),
+                            node_budget,
+                        )?;
+                        if let Some(d) = result.design {
+                            println!("{}", reproduce::canonical(&d));
+                            return Ok(true);
+                        }
+                        println!("{}", json!({"ok":false,"search":result.statistics}));
+                        return Ok(false);
+                    }
                     println!(
                         "{}",
                         reproduce::canonical(&reproduce::solid_record(&root, &input)?)

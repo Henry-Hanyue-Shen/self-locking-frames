@@ -103,3 +103,37 @@ fn missing_reference_replaces_the_report_with_failure() {
     assert!(!report.contains("stale success"));
     fs::remove_dir_all(temp).unwrap();
 }
+
+#[test]
+fn search_command_reports_budget_exhaustion() {
+    let result = binary()
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .args(["solid", "--search", "cab1_10", "--k", "3", "--budget", "1"])
+        .output()
+        .unwrap();
+    assert!(!result.status.success());
+    let d: Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(d["ok"], false);
+    assert_eq!(d["search"]["nodes"], 1);
+    assert_eq!(d["search"]["status"], "budget");
+    assert!(d.get("solids").is_none());
+}
+#[test]
+fn saved_pinwheel_command_accepts_a_frame_name() {
+    let result = binary()
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .args(["solid", "pinwheel_cage"])
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let d: Value = serde_json::from_slice(&result.stdout).unwrap();
+    let expected = reproduce::load(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("reference/solid_pinwheel_cage.json"),
+    )
+    .unwrap();
+    assert_eq!(d, expected);
+}
