@@ -1,0 +1,6 @@
+/target/
+/lean/.lake/
+*.olean
+*.ilean
+*.trace
+*.log
