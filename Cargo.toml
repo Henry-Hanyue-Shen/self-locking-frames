@@ -4,7 +4,7 @@ version = "1.0.0"
 edition = "2021"
 rust-version = "1.85"
 description = "Exact geometry and verification for self-locking orthogonal panel frames"
-license = "MIT"
+license-file = "LICENSE"
 
 [dependencies]
 num-bigint = "0.4"

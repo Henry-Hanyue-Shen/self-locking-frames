@@ -101,4 +101,4 @@ cargo test --locked -j 12 -- --test-threads 12
 
 Tests compare every saved verifier report, all construction records and hashes, eight solid finishing records, the paper table, deterministic searches and budget exhaustion. Small tampered records exercise every verifier rule, including closed-boundary retention and arbitrarily distant collisions.
 
-Citation metadata are in [CITATION.cff](CITATION.cff). The code and bundled records use the [MIT license](LICENSE). Dependency terms are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Citation metadata are in [CITATION.cff](CITATION.cff). The code and bundled records use [the MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). Dependency terms are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -3,7 +3,7 @@ message: "Please cite the submitted manuscript when using this software or its d
 type: software
 title: "self-locking-frames, code and data for Designing Self-Locking Orthogonal Panel Frames with the Fewest Keys"
 version: 1.0.0
-license: MIT
+license-url: "https://github.com/Henry-Hanyue-Shen/self-locking-frames/blob/main/LICENSE"
 repository-code: "https://github.com/Henry-Hanyue-Shen/self-locking-frames"
 authors:
   - family-names: Shen
